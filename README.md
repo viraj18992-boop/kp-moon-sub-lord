@@ -28,4 +28,4 @@ Open `index.html` in a browser. There is no build step and no dependency.
 node --test tests/*.test.mjs
 ```
 
-The GitHub Actions workflow in `.github/workflows/pages.yml` runs these tests on every push and pull request, then deploys `index.html` to GitHub Pages from `main`.
+The GitHub Actions workflow in `.github/workflows/pages.yml` runs these tests on every push and pull request, then deploys `index.html` and `vendor/` to GitHub Pages from `main`.
