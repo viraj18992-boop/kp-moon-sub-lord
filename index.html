@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KP Moon sub lord</title>
-<meta name="claude:search" content="A live Krishnamurti Paddhati (KP) calculator that shows the Moon's sidereal position and its sign lord, star lord, sub lord and sub-sub lord, ticking every second. It draws a night-sky zodiac dial with the 27 nakshatras, a bar of the nine Vimshottari subs, a timeline of upcoming sub lord changes, KP ruling planets for a chosen place, and a month calendar that forecasts sub lord times for any day. You can pause, jump to any date and time, and switch between KP and Lahiri ayanamsa. Similar to a KP astrology ephemeris or sub lord table.">
+<meta name="claude:search" content="A live Krishnamurti Paddhati (KP) calculator that shows the Moon's sidereal position and its sign lord, star lord, sub lord and sub-sub lord, ticking every second. It draws a night-sky zodiac dial with the 27 nakshatras, a bar of the nine Vimshottari subs, a timeline of upcoming sub lord changes, positions and KP lords of all planets, KP ruling planets for a chosen place, and a month calendar that forecasts sub lord times for any day. You can pause, jump to any date and time, and switch between KP and Lahiri ayanamsa. Similar to a KP astrology ephemeris or sub lord table.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c1416;--bg2:#132024;--line:#26393e;--ink:#ece7da;--dim:#9fb0ad;--moon:#f3ecd6;--acc:#ff6a3d;
---Ketu:#a39b8f;--Venus:#f5c6d9;--Sun:#ffb23f;--Moon:#e8e4d4;--Mars:#ff5a4a;--Rahu:#7f8cff;--Jupiter:#ffd84d;--Saturn:#5fb7d4;--Mercury:#5fd38d}
+--Ketu:#a39b8f;--Venus:#f5c6d9;--Sun:#ffb23f;--Moon:#e8e4d4;--Mars:#ff5a4a;--Rahu:#7f8cff;--Jupiter:#ffd84d;--Saturn:#5fb7d4;--Mercury:#5fd38d;--Uranus:#7fe0d8;--Neptune:#5b86e5;--Pluto:#b48ad6}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -59,6 +59,10 @@ tr.soon td{color:var(--acc)}
 .note{font-size:14px;color:var(--dim);max-width:70ch}
 .note p{margin:0 0 8px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+section+section,section+footer{border-top:1px solid var(--line)}
+.rx{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--acc);color:#1a0d07;font-size:13px;font-weight:600}
+#pt td b{font-weight:600}
+@media(min-width:601px){#pt td,#pt th{white-space:nowrap}}
 .rphead{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between;margin-bottom:22px}
 .rphead input{width:8.5em}
 .rpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
@@ -127,7 +131,19 @@ h3{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:24px;line-heigh
   </div>
 </section>
 
-<section class="band alt" id="rp">
+<section class="band alt" id="planets">
+  <div class="wrap">
+    <h2>Planetary positions</h2>
+    <p class="sub" id="ptSub">Geocentric sidereal longitudes with KP lords. Speed is in degrees per day; R marks a retrograde planet. Rahu and Ketu are mean nodes.</p>
+    <p class="sub" id="ptNote" hidden>The planet library didn't load, so only the Moon, Rahu and Ketu are shown.</p>
+    <div class="scroll"><table class="stack" id="pt">
+      <thead><tr><th>Planet</th><th>Position</th><th>Nakshatra, pada</th><th>Sign lord</th><th>Star lord</th><th>Sub lord</th><th>Sub-sub lord</th><th>Speed / day</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="rp">
   <div class="wrap">
     <div class="rphead">
       <div>
@@ -222,11 +238,13 @@ h3{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:24px;line-heigh
 
 <footer class="band alt">
   <div class="wrap note">
+    <p>Planets: Sun to Pluto come from Astronomy Engine 2.1.19 (MIT licence, about 1′ accuracy), as apparent geocentric longitudes converted to the mean equinox of date before the ayanamsa is applied. Rahu and Ketu are the mean lunar nodes.</p>
     <p>Method: the Moon's longitude comes from Meeus' lunar theory (ELP-2000/82, 60 periodic terms, about 10″ accuracy), computed in Terrestrial Time with ΔT ≈ 69 s, then made sidereal with the Krishnamurti ayanamsa (22°21′50″ at 1900 Jan 0.5, advanced by IAU 2006 precession). Each 13°20′ nakshatra is divided into nine subs in Vimshottari proportion (Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17 of 120), starting from the star lord; sign boundaries split subs to give the standard 249-sub table.</p>
     <p>The Moon moves about 1′ every two minutes, so near a boundary allow a minute or two of tolerance against other KP software.</p>
   </div>
 </footer>
 
+<script src="vendor/astronomy.browser.min.js"></script>
 <script>
 // KP Moon engine: Meeus ch.47 lunar theory (ELP-2000/82 truncated, ~10" accuracy)
 // + Krishnamurti ayanamsa + Vimshottari sign/star/sub/sub-sub lords.
@@ -379,8 +397,45 @@ h3{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:24px;line-heigh
     return out;
   }
 
+  // ---- All planets (Sun..Saturn, Uranus..Pluto via Astronomy Engine; Moon via Meeus; mean nodes) ----
+  const PLANETS = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu','Uranus','Neptune','Pluto'];
+  const jdeOf = ms => jdUT(ms) + deltaT(1970 + ms/31557600000)/86400;
+  // Nutation in longitude (deg), Meeus ch.22 low-precision: true -> mean equinox of date
+  function nutLon(jde) {
+    const T = (jde - 2451545)/36525, Om = (125.04452 - 1934.136261*T)*D2R;
+    const L = (280.4665 + 36000.7698*T)*D2R, Lp = (218.3165 + 481267.8813*T)*D2R;
+    return (-17.20*Math.sin(Om) - 1.32*Math.sin(2*L) - 0.23*Math.sin(2*Lp) + 0.21*Math.sin(2*Om))/3600;
+  }
+  const meanNode = jde => { const T = (jde - 2451545)/36525; return norm(125.04452 - 1934.136261*T + 0.0020708*T*T + T*T*T/450000); };
+  // Library's Ecliptic() frame is checked against SunPosition() (true ecliptic of date) and corrected
+  function frameFix(d) {
+    const A = g.Astronomy;
+    return norm(A.SunPosition(d).elon - A.Ecliptic(A.GeoVector(A.Body.Sun, d, true)).elon + 180) - 180;
+  }
+  // Tropical longitude, mean equinox of date (deg)
+  function planetTropical(name, ms, fix) {
+    const jde = jdeOf(ms);
+    if (name === 'Moon') return moonTropical(jde);
+    if (name === 'Rahu') return meanNode(jde);
+    if (name === 'Ketu') return norm(meanNode(jde) + 180);
+    const A = g.Astronomy, d = new Date(ms);
+    if (fix === undefined) fix = frameFix(d);
+    return norm(A.Ecliptic(A.GeoVector(A.Body[name], d, true)).elon + fix - nutLon(jde));
+  }
+  const hasPlanets = () => !!(g.Astronomy && g.Astronomy.GeoVector);
+  function planets(ms, ayan) {
+    const ok = hasPlanets(), h = 6*3600000;
+    const f0 = ok ? frameFix(new Date(ms)) : 0, fa = ok ? frameFix(new Date(ms - h)) : 0, fb = ok ? frameFix(new Date(ms + h)) : 0;
+    return PLANETS.filter(n => ok || ['Moon','Rahu','Ketu'].includes(n)).map(n => {
+      const sid = (t, f) => norm(planetTropical(n, t, f) - ayanamsa(jdeOf(t), ayan));
+      const lon = sid(ms, f0), speed = (norm(sid(ms + h, fb) - sid(ms - h, fa) + 180) - 180) * 2;
+      return { name: n, lon, speed, retro: speed < 0, kp: kpOf(lon) };
+    });
+  }
+
   g.KP = { moonTropical, moonSidereal, moonSpeed, ayanamsa, kpOf, timeAt, upcoming, deltaT, jdUT,
-           LORDS, YEARS, NAK, SIGNS, SIGN_LORD, NSPAN, BOUNDS, AYANAMSAS, divide, norm };
+           LORDS, YEARS, NAK, SIGNS, SIGN_LORD, NSPAN, BOUNDS, AYANAMSAS, divide, norm,
+           PLANETS, planets, planetTropical, nutLon, meanNode, hasPlanets };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -503,6 +558,7 @@ function drawDial() {
   }
   s += `<g id="subRing"></g><circle r="150" fill="none" stroke="#26393e"/>
   <line id="ray" stroke="#f3ecd6" stroke-opacity=".5" stroke-width="1.5"/>
+  <g id="plG"></g>
   <g id="moonG"><circle r="17" fill="#0c1416" opacity=".6" cx="2" cy="3"/><circle r="16" fill="url(#mg)"/><path id="shade" fill="#0c1416" fill-opacity=".72"/></g>
   <text id="cDeg" y="-10" fill="#ece7da" font-size="44" text-anchor="middle" font-family="Marcellus,Georgia,serif"></text>
   <text id="cSign" y="26" fill="#9fb0ad" font-size="21" text-anchor="middle"></text>
@@ -577,6 +633,23 @@ function render() {
   if (state.live && ![$('when'), $('whenT')].includes(document.activeElement)) setWhen(now);
   document.title = `${k.subLord} sub · KP Moon sub lord`;
   renderRP(now, k);
+  renderPlanets(now);
+}
+
+const AB = { Sun:'Su', Moon:'Mo', Mars:'Ma', Mercury:'Me', Jupiter:'Ju', Venus:'Ve', Saturn:'Sa', Rahu:'Ra', Ketu:'Ke', Uranus:'Ur', Neptune:'Ne', Pluto:'Pl' };
+function renderPlanets(now) {
+  const ps = K.planets(now, state.ayan);
+  $('ptNote').hidden = K.hasPlanets();
+  $('pt').tBodies[0].innerHTML = ps.map(p => `<tr><td><span class="dot" style="background:${col(p.name)}"></span><b>${p.name}</b>${p.retro && p.name !== 'Rahu' && p.name !== 'Ketu' ? '<span class="rx" title="Retrograde">R</span>' : ''}</td>
+    <td>${dms(p.kp.degInSign)} ${p.kp.signName.slice(0,3)}</td><td>${p.kp.nakName} ${p.kp.pada}</td><td>${p.kp.signLord}</td><td>${p.kp.starLord}</td>
+    <td><b>${p.kp.subLord}</b></td><td>${p.kp.subSubLord}</td><td>${p.speed < 0 ? '−' : ''}${dms(Math.abs(p.speed))}</td></tr>`).join('');
+  const list = ps.filter(p => p.name !== 'Moon').sort((a, b) => a.lon - b.lon);
+  let prev = -99, lvl = 0;
+  $('plG').innerHTML = list.map(p => {
+    lvl = p.lon - prev < 9 ? (lvl + 1) % 3 : 0; prev = p.lon;
+    const [x, y] = P(128 - lvl*28, p.lon);
+    return `<g><title>${p.name} ${dms(p.kp.degInSign)} ${p.kp.signName}</title><circle cx="${x}" cy="${y}" r="14" fill="${col(p.name)}" stroke="#0c1416" stroke-width="2"/><text x="${x}" y="${y}" font-size="13" font-weight="600" fill="#10181a" text-anchor="middle" dominant-baseline="central">${AB[p.name]}</text></g>`;
+  }).join('');
 }
 
 $('live').addEventListener('click', () => { state.live = true; state.offset = 0; $('live').classList.add('on'); render(); });
