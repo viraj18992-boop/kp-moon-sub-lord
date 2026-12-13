@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KP Moon sub lord</title>
+<meta name="claude:search" content="A live Krishnamurti Paddhati (KP) calculator that shows the Moon's sidereal position and its sign lord, star lord, sub lord and sub-sub lord, ticking every second. It draws a night-sky zodiac dial with the 27 nakshatras, a bar of the nine Vimshottari subs, a timeline of upcoming sub lord changes, KP ruling planets for a chosen place, and a month calendar that forecasts sub lord times for any day. You can pause, jump to any date and time, and switch between KP and Lahiri ayanamsa. Similar to a KP astrology ephemeris or sub lord table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1416;--bg2:#132024;--line:#26393e;--ink:#ece7da;--dim:#9fb0ad;--moon:#f3ecd6;--acc:#ff6a3d;
+--Ketu:#a39b8f;--Venus:#f5c6d9;--Sun:#ffb23f;--Moon:#e8e4d4;--Mars:#ff5a4a;--Rahu:#7f8cff;--Jupiter:#ffd84d;--Saturn:#5fb7d4;--Mercury:#5fd38d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between}
+.sub{color:var(--dim);margin:6px 0 0}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button{cursor:pointer;font-weight:600}
+button.on{background:var(--acc);border-color:var(--acc);color:#1a0d07}
+input[aria-invalid=true]{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+#dial{width:100%;max-width:560px;aspect-ratio:1;display:block;margin:0 auto}
+.lbl{font-size:13px;color:var(--dim)}
+.sublord .big{font-size:clamp(64px,10vw,112px);margin:2px 0 4px}
+.clock{font-variant-numeric:tabular-nums;color:var(--dim)}
+.chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:20px 0}
+.chain div{background:var(--bg2);padding:12px 14px}
+.chain b{display:block;font-family:Marcellus,Georgia,serif;font-weight:400;font-size:clamp(19px,2.4vw,26px)}
+.chain .cur{background:#2a1810}
+@media(max-width:480px){.chain{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px}
+.facts b{display:block;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.next{margin-top:20px;padding:14px 16px;border-left:3px solid var(--acc);background:var(--bg2);border-radius:0 12px 12px 0}
+.next .cd{font-family:Marcellus,Georgia,serif;font-size:clamp(28px,4vw,38px);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:.02em}
+.strip{position:relative;display:flex;height:62px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:10px 0 6px}
+.strip div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#10181a;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;opacity:.55}
+.strip div.cur{opacity:1;box-shadow:inset 0 0 0 3px var(--ink)}
+.strip i{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .8s linear}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.alt{background:var(--bg2)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--dim);font-size:13px}
+tr.soon td{color:var(--acc)}
+.note{font-size:14px;color:var(--dim);max-width:70ch}
+.note p{margin:0 0 8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+.rphead{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.rphead input{width:8.5em}
+.rpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.rpgrid{grid-template-columns:minmax(0,1fr)}}
+.chips{display:grid;gap:10px}
+.rpc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 16px;background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+.rpc b{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:clamp(22px,2.6vw,28px);line-height:1.1}
+.rpc .n{font-family:Marcellus,Georgia,serif;font-size:22px;color:var(--acc)}
+.rpc .lbl{grid-column:2/4}
+.rpc .dot{width:16px;height:16px;margin:0}
+.rpc.node{border-style:dashed}
+.rpgrid td b{font-weight:500}
+.fgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:18px}
+@media(max-width:900px){.fgrid{grid-template-columns:minmax(0,1fr)}.cal{max-width:480px}}
+.cal{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead b{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:22px}
+.calhead button{width:44px;padding:0;font-size:22px}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dow span{font-size:13px;color:var(--dim)}
+.days button{min-height:48px;padding:4px 0;display:grid;place-items:center;align-content:center;gap:3px;font-weight:500;line-height:1;border-radius:8px;background:transparent}
+.days button i{width:8px;height:8px;border-radius:50%}
+.days button.out{opacity:.35}
+.days button.today{border-color:var(--ink)}
+.days button.sel{background:var(--acc);border-color:var(--acc);color:#1a0d07}
+.cal .ctrl{margin-top:14px}.cal .ctrl label{flex:1 1 140px}.cal input,.cal select{width:100%}
+.fhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+h3{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:24px;line-height:1.1;margin:0}
+#ft tr.hl td{background:#2a1810}
+#ft tr.past td{color:var(--dim)}
+.scroll{overflow-x:auto}
+@media(min-width:601px){#ft td,#ft th{white-space:nowrap}}
+#ft td button{min-height:44px;padding:0 12px;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>KP Moon sub lord</h1>
+      <p class="sub">Live Krishnamurti Paddhati position of the Moon, updated every second.</p>
+    </div>
+    <div class="ctrl">
+      <button id="live" class="on" type="button">Live</button>
+      <label for="when">Date (dd/mm/yyyy)<input id="when" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" style="width:9.5em"></label>
+      <label for="whenT">Time (local)<input id="whenT" type="time" step="1"></label>
+      <label for="ayan">Ayanamsa<select id="ayan"><option value="kp">KP (Krishnamurti)</option><option value="lahiri">Lahiri</option></select></label>
+    </div>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap hero">
+    <svg id="dial" viewBox="-300 -300 600 600" role="img" aria-label="Zodiac dial showing the Moon among the 27 nakshatras"></svg>
+    <div>
+      <div class="sublord">
+        <div class="lbl">Moon sub lord</div>
+        <div class="big" id="subName">—</div>
+        <div class="clock" id="clock">—</div>
+      </div>
+      <div class="chain" id="chain"></div>
+      <div class="facts" id="facts"></div>
+      <div class="next" id="next"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="rp">
+  <div class="wrap">
+    <div class="rphead">
+      <div>
+        <h2>Ruling planets</h2>
+        <p class="sub" id="rpSub"></p>
+      </div>
+      <div class="ctrl">
+        <label for="place">Place<select id="place"></select></label>
+        <label for="lat">Latitude (N +)<input id="lat" type="number" step="0.0001" min="-66" max="66"></label>
+        <label for="lon">Longitude (E +)<input id="lon" type="number" step="0.0001" min="-180" max="180"></label>
+      </div>
+    </div>
+    <div class="rpgrid">
+      <div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div>
+        <table class="stack" id="rpt">
+          <thead><tr><th>Point</th><th>Position</th><th>Sign lord</th><th>Star lord</th><th>Sub lord</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="facts" id="rpFacts" style="margin-top:18px"></div>
+        <div class="next" id="rpNext"></div>
+        <p class="note" style="margin-top:14px">Ruling planets are listed strongest first: Lagna star lord, Lagna sign lord, Moon star lord, Moon sign lord, day lord, then the Lagna and Moon sub lords. A planet that holds more than one slot is counted once and marked with its count. Rahu or Ketu join (dashed) when they sit in a sign owned by a ruling planet. The day lord follows the Vedic day, which starts at local sunrise. The Lagna uses the mean node and mean sidereal time.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2 id="nakTitle">Subs of the nakshatra</h2>
+      <p class="sub" id="nakSub"></p>
+      <div class="strip" id="subStrip"></div>
+      <div class="scale" id="subScale"></div>
+    </div>
+    <div>
+      <h2 id="ssTitle">Sub-subs of the sub</h2>
+      <p class="sub" id="ssSub"></p>
+      <div class="strip" id="ssStrip"></div>
+      <div class="scale" id="ssScale"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Sub lord changes in the next 24 hours</h2>
+    <p class="sub">Times in your local time zone (<span id="tz"></span>). The highlighted row is the next change.</p>
+    <table class="stack" id="tl">
+      <thead><tr><th>Time</th><th>Moon at</th><th>Sign lord</th><th>Star lord</th><th>Sub lord</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="forecast">
+  <div class="wrap">
+    <h2>Forecast sub lord times</h2>
+    <p class="sub">Pick a day and a start time to list every Moon sub lord period ahead. Each day's dot shows the star lord at local noon.</p>
+    <div class="fgrid">
+      <div class="cal">
+        <div class="calhead">
+          <button id="pm" type="button" aria-label="Previous month">‹</button>
+          <b id="mlabel"></b>
+          <button id="nm" type="button" aria-label="Next month">›</button>
+        </div>
+        <div class="dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="days" id="days"></div>
+        <div class="ctrl">
+          <label for="fdate">Date (dd/mm/yyyy)<input id="fdate" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off"></label>
+          <label for="ftime">From time<input id="ftime" type="time" value="00:00"></label>
+          <label for="fspan">Span<select id="fspan"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option><option value="168">7 days</option></select></label>
+          <label for="fhl">Highlight sub lord<select id="fhl"><option value="">None</option></select></label>
+        </div>
+        <button id="ftoday" type="button" style="margin-top:12px;width:100%">Today</button>
+      </div>
+      <div>
+        <div class="fhead">
+          <h3 id="ftitle"></h3>
+          <button id="fcopy" type="button">Copy table</button>
+        </div>
+        <div class="scroll"><table class="stack" id="ft">
+          <thead><tr><th>Starts</th><th>Ends</th><th>Lasts</th><th>Moon at</th><th>Sign lord</th><th>Star lord</th><th>Sub lord</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap note">
+    <p>Method: the Moon's longitude comes from Meeus' lunar theory (ELP-2000/82, 60 periodic terms, about 10″ accuracy), computed in Terrestrial Time with ΔT ≈ 69 s, then made sidereal with the Krishnamurti ayanamsa (22°21′50″ at 1900 Jan 0.5, advanced by IAU 2006 precession). Each 13°20′ nakshatra is divided into nine subs in Vimshottari proportion (Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17 of 120), starting from the star lord; sign boundaries split subs to give the standard 249-sub table.</p>
+    <p>The Moon moves about 1′ every two minutes, so near a boundary allow a minute or two of tolerance against other KP software.</p>
+  </div>
+</footer>
+
+<script>
+// KP Moon engine: Meeus ch.47 lunar theory (ELP-2000/82 truncated, ~10" accuracy)
+// + Krishnamurti ayanamsa + Vimshottari sign/star/sub/sub-sub lords.
+(function (g) {
+  const D2R = Math.PI / 180;
+  const norm = x => ((x % 360) + 360) % 360;
+
+  // [D, M, M', F, coeff in 1e-6 deg]  (Meeus Table 47.A, longitude column)
+  const TL = [
+    [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+    [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+    [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+    [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+    [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+    [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+    [2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],
+    [2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],
+    [0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
+    [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],
+    [2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],
+    [2,1,-2,0,691],[2,-1,0,-2,596],[4,0,1,0,549],[0,0,4,0,537],
+    [4,-1,0,0,520],[1,0,-2,0,-487],[2,1,0,-2,-399],[0,0,2,-2,-381],
+    [1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],[2,-1,2,0,327],
+    [0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294]
+  ];
+
+  // Approximate ΔT (TT-UT) in seconds, Espenak–Meeus polynomials, 2005–2150
+  function deltaT(year) {
+    if (year < 2005) { const t = year - 2000; return 63.86 + 0.3345*t - 0.060374*t*t; }
+    if (year < 2050) { const t = year - 2000; return 62.92 + 0.32217*t + 0.005589*t*t; }
+    const u = (year - 1820) / 100; return -20 + 32*u*u - 0.5628*(2150 - year);
+  }
+
+  const jdUT = ms => ms / 86400000 + 2440587.5;
+
+  // Tropical geocentric longitude of the Moon, mean equinox of date (deg)
+  function moonTropical(jde) {
+    const T = (jde - 2451545.0) / 36525, T2 = T*T, T3 = T2*T, T4 = T3*T;
+    const Lp = norm(218.3164477 + 481267.88123421*T - 0.0015786*T2 + T3/538841 - T4/65194000);
+    const D  = norm(297.8501921 + 445267.1114034*T - 0.0018819*T2 + T3/545868 - T4/113065000);
+    const M  = norm(357.5291092 + 35999.0502909*T - 0.0001536*T2 + T3/24490000);
+    const Mp = norm(134.9633964 + 477198.8675055*T + 0.0087414*T2 + T3/69699 - T4/14712000);
+    const F  = norm(93.2720950 + 483202.0175233*T - 0.0036539*T2 - T3/3526000 + T4/863310000);
+    const A1 = norm(119.75 + 131.849*T), A2 = norm(53.09 + 479264.290*T);
+    const E = 1 - 0.002516*T - 0.0000074*T2;
+    let s = 0;
+    for (const [d, m, mp, f, c] of TL) {
+      let k = c * Math.sin((d*D + m*M + mp*Mp + f*F) * D2R);
+      if (m === 1 || m === -1) k *= E; else if (m === 2 || m === -2) k *= E*E;
+      s += k;
+    }
+    s += 3958*Math.sin(A1*D2R) + 1962*Math.sin((Lp - F)*D2R) + 318*Math.sin(A2*D2R);
+    return norm(Lp + s/1e6);
+  }
+
+  // General precession in longitude since J2000 (arcsec), IAU 2006
+  const precess = T => 5028.796195*T + 1.1054348*T*T;
+  // Ayanamsa definitions: reference epoch (JD) and value there (deg)
+  const AYANAMSAS = {
+    kp:     { name: 'KP (Krishnamurti)', jd0: 2415020.0, v0: 22.363889 },
+    lahiri: { name: 'Lahiri (Chitrapaksha)', jd0: 2451545.0, v0: 23.857092 }
+  };
+  function ayanamsa(jde, key) {
+    const a = AYANAMSAS[key] || AYANAMSAS.kp;
+    const T = (jde - 2451545.0)/36525, T0 = (a.jd0 - 2451545.0)/36525;
+    return a.v0 + (precess(T) - precess(T0))/3600;
+  }
+
+  const LORDS = ['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
+  const YEARS = [7,20,6,10,7,18,16,19,17];
+  const NAK = ['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha',
+    'Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha',
+    'Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
+  const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+  const SIGN_LORD = ['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+  const NSPAN = 360/27;
+
+  // Split an arc [start, start+span) that begins with lord index `first` into 9 Vimshottari parts
+  function divide(start, span, first) {
+    const out = []; let p = start;
+    for (let i = 0; i < 9; i++) {
+      const li = (first + i) % 9, w = span * YEARS[li] / 120;
+      out.push({ lord: li, start: p, end: p + w }); p += w;
+    }
+    return out;
+  }
+
+  // Full KP breakdown of a sidereal longitude
+  function kpOf(lon) {
+    lon = norm(lon);
+    const ni = Math.min(26, Math.floor(lon / NSPAN)), nStart = ni*NSPAN, star = ni % 9;
+    const subs = divide(nStart, NSPAN, star);
+    const si = subs.findIndex(s => lon < s.end); const sub = subs[si < 0 ? 8 : si];
+    const ssubs = divide(sub.start, sub.end - sub.start, sub.lord);
+    const ssi = ssubs.findIndex(s => lon < s.end); const ss = ssubs[ssi < 0 ? 8 : ssi];
+    const sign = Math.floor(lon/30);
+    return {
+      lon, sign, signName: SIGNS[sign], signLord: SIGN_LORD[sign], degInSign: lon - sign*30,
+      nak: ni, nakName: NAK[ni], pada: Math.floor((lon - nStart)/(NSPAN/4)) + 1,
+      starLord: LORDS[star], subLord: LORDS[sub.lord], subSubLord: LORDS[ss.lord],
+      nakStart: nStart, subs, sub, ssubs, ss
+    };
+  }
+
+  function moonSidereal(ms, ayan) {
+    const jd = jdUT(ms), y = 1970 + ms/31557600000;
+    const jde = jd + deltaT(y)/86400;
+    return { lon: norm(moonTropical(jde) - ayanamsa(jde, ayan)), ayanamsa: ayanamsa(jde, ayan), tropical: moonTropical(jde) };
+  }
+
+  // Moon speed in deg/day (central difference over ±30 min)
+  function moonSpeed(ms, ayan) {
+    const h = 1800000, a = moonSidereal(ms - h, ayan).lon, b = moonSidereal(ms + h, ayan).lon;
+    return (norm(b - a + 180) - 180) * 24;
+  }
+
+  // Time (ms) when the Moon reaches sidereal longitude `target`, searching forward from ms
+  function timeAt(target, ms, ayan) {
+    let t = ms;
+    for (let i = 0; i < 20; i++) {
+      const diff = norm(target - moonSidereal(t, ayan).lon + 180) - 180;
+      const v = moonSpeed(t, ayan) / 86400000;
+      const dt = diff / v; t += dt;
+      if (Math.abs(dt) < 50) break;
+    }
+    return t;
+  }
+
+  // All KP boundaries (sign, star, sub; 249-sub table) as a sorted list of longitudes
+  const BOUNDS = (() => {
+    const s = new Set();
+    for (let n = 0; n < 27; n++) for (const x of divide(n*NSPAN, NSPAN, n % 9)) s.add(+x.start.toFixed(9));
+    for (let k = 0; k < 12; k++) s.add(k*30);
+    return [...s].sort((a, b) => a - b);
+  })();
+
+  // Upcoming sub-lord changes within `hours` after ms
+  function upcoming(ms, hours, ayan) {
+    const out = []; const end = ms + hours*3600000;
+    let lon = moonSidereal(ms, ayan).lon, t = ms;
+    for (let guard = 0; guard < 80; guard++) {
+      let idx = BOUNDS.findIndex(b => b > lon + 1e-7);
+      const b = idx < 0 ? 360 : BOUNDS[idx];
+      const tb = timeAt(norm(b), t, ayan);
+      if (tb > end) break;
+      const k = kpOf(norm(b) + 1e-7);
+      out.push({ time: tb, lon: norm(b), kp: k });
+      lon = norm(b) + 1e-7; if (lon >= 360) lon -= 360; t = tb + 1000;
+    }
+    return out;
+  }
+
+  g.KP = { moonTropical, moonSidereal, moonSpeed, ayanamsa, kpOf, timeAt, upcoming, deltaT, jdUT,
+           LORDS, YEARS, NAK, SIGNS, SIGN_LORD, NSPAN, BOUNDS, AYANAMSAS, divide, norm };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const K = window.KP;
+const col = l => `var(--${l})`;
+const dms = (d, sign) => { const s = Math.round(d*3600); const D = Math.floor(s/3600), M = Math.floor(s%3600/60), S = s%60; return `${sign?'':''}${D}°${String(M).padStart(2,'0')}′${String(S).padStart(2,'0')}″`; };
+const p2 = n => String(n).padStart(2,'0');
+const WK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], WKL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dmy = ms => { const d = new Date(ms); return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`; };
+const tm = (ms, sec = true) => { const d = new Date(ms), h = d.getHours(); return `${p2(h%12||12)}:${p2(d.getMinutes())}${sec?':'+p2(d.getSeconds()):''} ${h<12?'AM':'PM'}`; };
+const parseDmy = s => { const m = /^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\s*$/.exec(s || ''); if (!m) return null;
+  const d = new Date(+m[3], +m[2]-1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2]-1 ? d : null; };
+const fmtT = ms => `${WK[new Date(ms).getDay()]} ${dmy(ms)} ${tm(ms)}`;
+const fmtFull = ms => `${WK[new Date(ms).getDay()]}, ${dmy(ms)}, ${tm(ms)}`;
+const dur = ms => { const s = Math.max(0,Math.round(ms/1000)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${h}h ${String(m).padStart(2,'0')}m ${String(x).padStart(2,'0')}s`; };
+const pad = n => String(n).padStart(2,'0');
+const setWhen = ms => { const d = new Date(ms); $('when').value = dmy(ms); $('whenT').value = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+
+const PLACES = [['New Delhi',28.6139,77.2090],['Mumbai',19.0760,72.8777],['Kolkata',22.5726,88.3639],['Chennai',13.0827,80.2707],
+  ['Bengaluru',12.9716,77.5946],['Hyderabad',17.3850,78.4867],['Ahmedabad',23.0225,72.5714],['Pune',18.5204,73.8567],['Jaipur',26.9124,75.7873],
+  ['Dubai',25.2048,55.2708],['Singapore',1.3521,103.8198],['London',51.5074,-0.1278],['New York',40.7128,-74.0060]];
+let state = { live: true, offset: 0, ayan: 'kp', place: 'New Delhi', lat: 28.6139, lon: 77.2090 };
+try { const s = JSON.parse(localStorage.getItem('kpmoon') || '{}'); if (s.ayan) state.ayan = s.ayan;
+  if (isFinite(s.lat) && isFinite(s.lon)) Object.assign(state, { lat: +s.lat, lon: +s.lon, place: s.place || 'Custom' }); } catch (e) {}
+const save = () => { try { localStorage.setItem('kpmoon', JSON.stringify({ ayan: state.ayan, place: state.place, lat: state.lat, lon: state.lon })); } catch (e) {} };
+$('ayan').value = state.ayan;
+$('place').innerHTML = PLACES.map(p => `<option>${p[0]}</option>`).join('') + '<option>Custom</option>';
+const syncPlace = () => { $('place').value = state.place; $('lat').value = state.lat; $('lon').value = state.lon; };
+syncPlace();
+
+// ---- Lagna, sunrise, day lord, nodes ----
+const R = Math.PI/180;
+const sunTrop = jd => { const T = (jd-2451545)/36525, L = K.norm(280.46646+36000.76983*T), M = (357.52911+35999.05029*T)*R;
+  return K.norm(L + (1.914602-0.004817*T)*Math.sin(M) + 0.019993*Math.sin(2*M)); };
+const obl = jd => 23.439291 - 0.0130042*(jd-2451545)/36525;
+const gmst = jd => { const T = (jd-2451545)/36525; return K.norm(280.46061837 + 360.98564736629*(jd-2451545) + 0.000387933*T*T); };
+const jde = ms => K.jdUT(ms) + K.deltaT(1970 + ms/31557600000)/86400;
+function ascTrop(ms, lat, lon) {
+  const jd = K.jdUT(ms), e = obl(jd)*R, ra = K.norm(gmst(jd) + lon)*R, f = lat*R;
+  return K.norm(Math.atan2(Math.cos(ra), -(Math.sin(ra)*Math.cos(e) + Math.tan(f)*Math.sin(e)))/R);
+}
+const ascSid = ms => K.norm(ascTrop(ms, state.lat, state.lon) - K.ayanamsa(jde(ms), state.ayan));
+function sunrise(y, m, d, lat, lon) { // date in local mean time; returns ms or null (polar day/night)
+  let jd = K.jdUT(Date.UTC(y, m, d)) - lon/360 + 0.25;
+  for (let i = 0; i < 5; i++) {
+    const l = sunTrop(jd)*R, e = obl(jd)*R;
+    const ra = Math.atan2(Math.cos(e)*Math.sin(l), Math.cos(l))/R, dec = Math.asin(Math.sin(e)*Math.sin(l));
+    const c = (Math.sin(-0.833*R) - Math.sin(lat*R)*Math.sin(dec))/(Math.cos(lat*R)*Math.cos(dec));
+    if (Math.abs(c) > 1) return null;
+    jd += (K.norm(-Math.acos(c)/R - (gmst(jd) + lon - ra) + 180) - 180)/360.9856;
+  }
+  return (jd - 2440587.5)*86400000;
+}
+const WD = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
+const WDN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function dayLord(ms) {
+  const L = new Date(ms + state.lon/15*3600000);
+  let y = L.getUTCFullYear(), m = L.getUTCMonth(), d = L.getUTCDate(), wd = L.getUTCDay();
+  let sr = sunrise(y, m, d, state.lat, state.lon);
+  if (sr !== null && ms < sr) {
+    const p = new Date(Date.UTC(y, m, d - 1)); wd = p.getUTCDay();
+    sr = sunrise(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate(), state.lat, state.lon);
+  }
+  const nx = new Date(Date.UTC(y, m, d + (ms < (sunrise(y, m, d, state.lat, state.lon) ?? 0) ? 0 : 1)));
+  return { lord: WD[wd], name: WDN[wd], sunrise: sr, next: sunrise(nx.getUTCFullYear(), nx.getUTCMonth(), nx.getUTCDate(), state.lat, state.lon) };
+}
+const meanRahu = ms => { const T = (jde(ms)-2451545)/36525;
+  return K.norm(125.04452 - 1934.136261*T + 0.0020708*T*T + T*T*T/450000 - K.ayanamsa(jde(ms), state.ayan)); };
+function nextLagnaSub(ms) {
+  const cur = K.kpOf(ascSid(ms)).sub.start; let a = ms, b = ms;
+  for (let i = 0; i < 480; i++) { b = a + 15000; if (K.kpOf(ascSid(b)).sub.start !== cur) break; a = b; }
+  for (let i = 0; i < 14; i++) { const c = (a + b)/2; if (K.kpOf(ascSid(c)).sub.start !== cur) b = c; else a = c; }
+  return b;
+}
+
+function renderRP(now, k) {
+  const la = ascSid(now), l = K.kpOf(la), day = dayLord(now);
+  const slots = [['Lagna star', l.starLord], ['Lagna sign', l.signLord], ['Moon star', k.starLord], ['Moon sign', k.signLord],
+                 ['Day', day.lord], ['Lagna sub', l.subLord], ['Moon sub', k.subLord]];
+  const map = new Map();
+  for (const [role, p] of slots) { if (!map.has(p)) map.set(p, []); map.get(p).push(role); }
+  const rahu = meanRahu(now), nodes = [['Rahu', rahu], ['Ketu', K.norm(rahu + 180)]].map(([n, lon]) => [n, K.kpOf(lon)]);
+  let html = [...map].map(([p, roles]) => `<div class="rpc"><span class="dot" style="background:${col(p)}"></span><b>${p}</b><span class="n">${roles.length > 1 ? '×' + roles.length : ''}</span><span class="lbl">${roles.join(' · ')}</span></div>`).join('');
+  html += nodes.filter(([, q]) => map.has(q.signLord)).map(([n, q]) => `<div class="rpc node"><span class="dot" style="background:${col(n)}"></span><b>${n}</b><span class="n"></span><span class="lbl">In ${q.signName}, owned by ${q.signLord}</span></div>`).join('');
+  $('chips').innerHTML = html;
+  const row = (name, q) => `<tr><td><b>${name}</b></td><td>${dms(q.degInSign)} ${q.signName.slice(0,3)}</td><td>${q.signLord}</td><td>${q.starLord}</td><td>${q.subLord}</td></tr>`;
+  $('rpt').tBodies[0].innerHTML = row('Lagna', l) + row('Moon', k) + nodes.map(([n, q]) => row(n, q)).join('');
+  const t = ms => ms == null ? '—' : tm(ms, false);
+  $('rpFacts').innerHTML = [['Day lord', `${day.lord} (${day.name})`], ['Vedic day began', `Sunrise ${t(day.sunrise)}`], ['Next sunrise', t(day.next)]]
+    .map(([a, b]) => `<div><span class="lbl">${a}</span><b>${b}</b></div>`).join('');
+  $('rpSub').textContent = `For ${state.place === 'Custom' ? 'custom location' : state.place} (${Math.abs(state.lat).toFixed(2)}°${state.lat >= 0 ? 'N' : 'S'}, ${Math.abs(state.lon).toFixed(2)}°${state.lon >= 0 ? 'E' : 'W'}) at ${fmtFull(now)}`;
+  const nl = nextLagnaSub(now), nq = K.kpOf(ascSid(nl + 1000));
+  $('rpNext').innerHTML = `<span class="lbl">Lagna sub changes to <b style="color:${col(nq.subLord)}">${nq.subLord}</b> at ${fmtT(nl)}</span><div class="cd">${dur(nl - now)}</div>`;
+}
+$('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+
+// ---- static dial ----
+const P = (r, lon) => { const a = (180 + lon) * Math.PI/180; return [r*Math.cos(a), -r*Math.sin(a)]; }; // Aries at left, counter-clockwise
+function arc(r1, r2, a, b) {
+  const [x1,y1]=P(r2,a),[x2,y2]=P(r2,b),[x3,y3]=P(r1,b),[x4,y4]=P(r1,a), L = b-a>180?1:0;
+  return `M${x1} ${y1}A${r2} ${r2} 0 ${L} 0 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${L} 1 ${x4} ${y4}Z`;
+}
+const SG = ['Ari','Tau','Gem','Can','Leo','Vir','Lib','Sco','Sag','Cap','Aqu','Pis'];
+function drawDial() {
+  let s = `<defs><radialGradient id="sky"><stop offset="0" stop-color="#1b2f34"/><stop offset="1" stop-color="#0c1416"/></radialGradient>
+  <radialGradient id="mg" cx=".38" cy=".35"><stop offset="0" stop-color="#fffbea"/><stop offset="1" stop-color="#cfc6a8"/></radialGradient></defs>
+  <circle r="296" fill="url(#sky)"/>`;
+  for (let i = 0; i < 12; i++) {
+    s += `<path d="${arc(250,292,i*30,i*30+30)}" fill="${i%2?'#16262a':'#1a2d32'}" stroke="#0c1416"/>`;
+    const [x,y] = P(271, i*30+15);
+    s += `<text x="${x}" y="${y}" fill="#c9d3cf" font-size="19" text-anchor="middle" dominant-baseline="central">${SG[i]}</text>`;
+  }
+  for (let n = 0; n < 27; n++) {
+    const l = K.LORDS[n%9];
+    s += `<path id="nk${n}" d="${arc(186,246,n*K.NSPAN,(n+1)*K.NSPAN)}" fill="${col(l)}" fill-opacity=".22" stroke="#0c1416" stroke-width="1.5"/>`;
+    const [x,y] = P(216,(n+.5)*K.NSPAN);
+    s += `<text x="${x}" y="${y}" fill="#e7e2d3" font-size="16" text-anchor="middle" dominant-baseline="central">${n+1}</text>`;
+  }
+  s += `<g id="subRing"></g><circle r="150" fill="none" stroke="#26393e"/>
+  <line id="ray" stroke="#f3ecd6" stroke-opacity=".5" stroke-width="1.5"/>
+  <g id="moonG"><circle r="17" fill="#0c1416" opacity=".6" cx="2" cy="3"/><circle r="16" fill="url(#mg)"/><path id="shade" fill="#0c1416" fill-opacity=".72"/></g>
+  <text id="cDeg" y="-10" fill="#ece7da" font-size="44" text-anchor="middle" font-family="Marcellus,Georgia,serif"></text>
+  <text id="cSign" y="26" fill="#9fb0ad" font-size="21" text-anchor="middle"></text>
+  <text id="cNak" y="54" fill="#9fb0ad" font-size="21" text-anchor="middle"></text>`;
+  $('dial').innerHTML = s;
+}
+drawDial();
+
+function lordCell(title, lord, cur) { return `<div class="${cur?'cur':''}"><span class="lbl"><span class="dot" style="background:${col(lord)}"></span>${title}</span><b>${lord}</b></div>`; }
+
+let lastSub = null, timeline = [], tlKey = '';
+function strip(el, parts, lo, hi, curLord, lon) {
+  const w = hi - lo;
+  el.innerHTML = parts.map(p => `<div class="${p.lord===curLord?'cur':''}" style="width:${(p.end-p.start)/w*100}%;background:${col(K.LORDS[p.lord])}" title="${K.LORDS[p.lord]} ${dms(p.start%30)}–${dms(p.end%30||30)}">${(p.end-p.start)/w>.07?K.LORDS[p.lord].slice(0,3):''}</div>`).join('') + `<i style="left:calc(${(lon-lo)/w*100}% - 1.5px)"></i>`;
+}
+
+function render() {
+  const now = Date.now() + state.offset;
+  const m = K.moonSidereal(now, state.ayan), k = K.kpOf(m.lon), v = K.moonSpeed(now, state.ayan);
+  // header readout
+  $('subName').textContent = k.subLord; $('subName').style.color = col(k.subLord);
+  $('clock').textContent = (state.live ? 'Live · ' : 'Paused · ') + fmtFull(now);
+  $('chain').innerHTML = lordCell('Sign lord', k.signLord) + lordCell('Star lord', k.starLord) + lordCell('Sub lord', k.subLord, 1) + lordCell('Sub-sub lord', k.subSubLord);
+  const facts = [
+    ['Sidereal longitude', dms(m.lon)], ['In sign', `${dms(k.degInSign)} ${k.signName}`],
+    ['Nakshatra', `${k.nakName} pada ${k.pada}`], ['Speed', `${dms(v)} per day`],
+    ['Ayanamsa', dms(m.ayanamsa)], ['Tropical longitude', dms(m.tropical)]
+  ];
+  $('facts').innerHTML = facts.map(([a,b]) => `<div><span class="lbl">${a}</span><b>${b}</b></div>`).join('');
+
+  // timeline (recompute when sub changes or settings change)
+  const key = `${k.sub.start.toFixed(6)}|${state.ayan}|${Math.floor(now/600000)}`;
+  if (key !== tlKey) { tlKey = key; timeline = K.upcoming(now, 24, state.ayan); }
+  const nx = timeline.find(t => t.time > now);
+  $('next').innerHTML = nx ? `<span class="lbl">Next sub lord: <b style="color:${col(nx.kp.subLord)}">${nx.kp.subLord}</b>${nx.kp.starLord!==k.starLord?` (enters ${nx.kp.nakName})`:''} at ${fmtT(nx.time)}</span><div class="cd">${dur(nx.time-now)}</div>` : '';
+  $('tl').tBodies[0].innerHTML = timeline.map(t => `<tr class="${t===nx?'soon':''}"><td>${fmtT(t.time)}</td><td>${dms(t.kp.degInSign)} ${t.kp.signName.slice(0,3)}</td><td>${t.kp.signLord}</td><td>${t.kp.starLord}</td><td><span class="dot" style="background:${col(t.kp.subLord)}"></span>${t.kp.subLord}</td></tr>`).join('');
+
+  // strips
+  $('nakTitle').textContent = `Subs of ${k.nakName}`;
+  $('nakSub').textContent = `Star lord ${k.starLord} · ${dms(k.nakStart)} to ${dms(k.nakStart+K.NSPAN)}`;
+  strip($('subStrip'), k.subs, k.nakStart, k.nakStart+K.NSPAN, k.sub.lord, m.lon);
+  $('subScale').innerHTML = `<span>${dms(k.nakStart%30)} ${K.SIGNS[Math.floor(k.nakStart/30)].slice(0,3)}</span><span>${dms((k.nakStart+K.NSPAN)%30)} ${K.SIGNS[Math.floor((k.nakStart+K.NSPAN-1e-9)/30)].slice(0,3)}</span>`;
+  $('ssTitle').textContent = `Sub-subs of ${k.subLord} sub`;
+  $('ssSub').textContent = `Arc ${dms(k.sub.end-k.sub.start)} · Moon is ${Math.round((m.lon-k.sub.start)/(k.sub.end-k.sub.start)*100)}% through`;
+  strip($('ssStrip'), k.ssubs, k.sub.start, k.sub.end, k.ss.lord, m.lon);
+  $('ssScale').innerHTML = `<span>${dms(k.sub.start%30)}</span><span>${dms(k.sub.end%30||30)}</span>`;
+
+  // dial
+  for (let n = 0; n < 27; n++) $('nk'+n).setAttribute('fill-opacity', n===k.nak ? '.95' : '.22');
+  if (lastSub !== key.split('|')[0] + state.ayan) {
+    lastSub = key.split('|')[0] + state.ayan;
+    $('subRing').innerHTML = k.subs.map(p => `<path d="${arc(160,182,p.start,p.end)}" fill="${col(K.LORDS[p.lord])}" fill-opacity="${p.lord===k.sub.lord?1:.4}" stroke="#0c1416"/>`).join('');
+  }
+  const [mx,my] = P(218, m.lon), [rx,ry] = P(150, m.lon), [ox,oy] = P(296, m.lon);
+  $('ray').setAttribute('x1',rx); $('ray').setAttribute('y1',ry); $('ray').setAttribute('x2',ox); $('ray').setAttribute('y2',oy);
+  // phase: elongation from Sun (approx mean Sun) for the shading
+  const jd = K.jdUT(now), T = (jd-2451545)/36525;
+  const Ls = K.norm(280.46646+36000.76983*T), Ms = (357.52911+35999.05029*T)*Math.PI/180;
+  const sun = K.norm(Ls + 1.914602*Math.sin(Ms) + 0.019993*Math.sin(2*Ms));
+  const el = K.norm(m.tropical - sun), c = Math.cos(el*Math.PI/180), r = 16;
+  // shadow covers the unlit part; waxing lit on the right
+  const sx = Math.abs(c)*r, waxing = el < 180;
+  const d = el < 180
+    ? `M0 ${-r}A${r} ${r} 0 0 0 0 ${r}A${sx} ${r} 0 0 ${c>0?0:1} 0 ${-r}Z`
+    : `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${sx} ${r} 0 0 ${c>0?1:0} 0 ${-r}Z`;
+  $('shade').setAttribute('d', d);
+  $('moonG').setAttribute('transform', `translate(${mx} ${my})`);
+  $('cDeg').textContent = dms(k.degInSign).replace(/″$/, '″');
+  $('cSign').textContent = `${k.signName} · ${k.signLord}`;
+  $('cNak').textContent = `${k.nakName} · ${k.starLord}`;
+
+  if (state.live && ![$('when'), $('whenT')].includes(document.activeElement)) setWhen(now);
+  document.title = `${k.subLord} sub · KP Moon sub lord`;
+  renderRP(now, k);
+}
+
+$('live').addEventListener('click', () => { state.live = true; state.offset = 0; $('live').classList.add('on'); render(); });
+function onWhen() {
+  const d = parseDmy($('when').value); $('when').setAttribute('aria-invalid', d ? 'false' : 'true');
+  if (!d) return;
+  const [hh, mi, ss] = ($('whenT').value || '00:00:00').split(':').map(Number);
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh || 0, mi || 0, ss || 0).getTime();
+  state.live = false; state.offset = t - Date.now(); $('live').classList.remove('on'); render();
+}
+$('when').addEventListener('change', onWhen); $('whenT').addEventListener('change', onWhen);
+$('ayan').addEventListener('change', e => { state.ayan = e.target.value; save(); render(); renderForecast(); });
+
+// ---- forecast calendar ----
+const today0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fc = { sel: today0(), y: today0().getFullYear(), m: today0().getMonth() };
+$('fhl').innerHTML += K.LORDS.map(l => `<option>${l}</option>`).join('');
+const hm = ms => { const m = Math.round(ms/60000); return `${Math.floor(m/60)}h ${pad(m%60)}m`; };
+
+function boundaryTime(lon, ms, dir) { // dir 1: next boundary after lon, -1: boundary at/below lon
+  const B = K.BOUNDS;
+  const b = dir > 0 ? (B.find(x => x > lon + 1e-7) ?? 360) : [...B].reverse().find(x => x <= lon + 1e-9);
+  return K.timeAt(K.norm(b), ms, state.ayan);
+}
+
+function renderCal() {
+  const first = new Date(fc.y, fc.m, 1), start = new Date(fc.y, fc.m, 1 - first.getDay()), t0 = today0().getTime();
+  $('mlabel').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  let h = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();
+    const q = K.kpOf(K.moonSidereal(noon, state.ayan).lon);
+    const cls = [d.getMonth() !== fc.m && 'out', d.getTime() === t0 && 'today', d.getTime() === fc.sel.getTime() && 'sel'].filter(Boolean).join(' ');
+    h += `<button type="button" class="${cls}" data-d="${ymd(d)}" title="${q.nakName}, star lord ${q.starLord}" aria-label="${WKL[d.getDay()]} ${dmy(d)}, Moon in ${q.nakName}">${d.getDate()}<i style="background:${col(q.starLord)}"></i></button>`;
+  }
+  $('days').innerHTML = h;
+}
+
+let rows = [];
+function renderForecast() {
+  const [hh, mi] = ($('ftime').value || '00:00').split(':').map(Number);
+  const start = new Date(fc.sel.getFullYear(), fc.sel.getMonth(), fc.sel.getDate(), hh || 0, mi || 0).getTime();
+  const hours = +$('fspan').value, hl = $('fhl').value, now = Date.now();
+  const lon0 = K.moonSidereal(start, state.ayan).lon;
+  const b0 = [...K.BOUNDS].reverse().find(x => x <= lon0 + 1e-9);
+  const per = [{ t: boundaryTime(lon0, start, -1), kp: K.kpOf(b0 + 1e-7) }]
+    .concat(K.upcoming(start, hours, state.ayan).map(c => ({ t: c.time, kp: c.kp })));
+  const last = per[per.length - 1];
+  per.forEach((p, i) => p.end = i < per.length - 1 ? per[i+1].t : boundaryTime(last.kp.lon, last.t + 1000, 1));
+  rows = per;
+  const multi = hours > 24;
+  const f = ms => multi || ms < start || ms >= start + 864e5 ? fmtT(ms) : tm(ms);
+  $('ftitle').textContent = `${WKL[new Date(start).getDay()]}, ${dmy(start)}, ${tm(start, false)} · next ${$('fspan').selectedOptions[0].text}`;
+  $('ft').tBodies[0].innerHTML = per.map((p, i) => `<tr class="${[p.kp.subLord === hl && 'hl', p.end < now && 'past'].filter(Boolean).join(' ')}">
+    <td>${f(p.t)}</td><td>${f(p.end)}</td><td>${hm(p.end - p.t)}</td><td>${dms(p.kp.degInSign)} ${p.kp.signName.slice(0,3)}</td>
+    <td>${p.kp.signLord}</td><td>${p.kp.starLord}</td><td><span class="dot" style="background:${col(p.kp.subLord)}"></span><b>${p.kp.subLord}</b></td>
+    <td><button type="button" data-i="${i}">View</button></td></tr>`).join('');
+}
+function pick(d) { fc.sel = d; fc.y = d.getFullYear(); fc.m = d.getMonth(); $('fdate').value = dmy(d); $('fdate').setAttribute('aria-invalid', 'false'); renderCal(); renderForecast(); }
+
+$('days').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return;
+  const [y, m, d] = b.dataset.d.split('-').map(Number); pick(new Date(y, m - 1, d)); });
+$('pm').addEventListener('click', () => { fc.m--; if (fc.m < 0) { fc.m = 11; fc.y--; } renderCal(); });
+$('nm').addEventListener('click', () => { fc.m++; if (fc.m > 11) { fc.m = 0; fc.y++; } renderCal(); });
+$('ftoday').addEventListener('click', () => pick(today0()));
+$('fdate').addEventListener('change', e => { const d = parseDmy(e.target.value); if (d) pick(d); else e.target.setAttribute('aria-invalid', 'true'); });
+for (const id of ['ftime', 'fspan', 'fhl']) $(id).addEventListener('change', renderForecast);
+$('ft').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return;
+  const p = rows[+b.dataset.i]; state.live = false; state.offset = p.t + 1000 - Date.now(); $('live').classList.remove('on');
+  render(); setWhen(p.t + 1000); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+$('fcopy').addEventListener('click', async () => {
+  const txt = ['Starts\tEnds\tLasts\tMoon at\tSign lord\tStar lord\tSub lord']
+    .concat(rows.map(p => [`${dmy(p.t)} ${tm(p.t)}`, `${dmy(p.end)} ${tm(p.end)}`, hm(p.end - p.t), `${dms(p.kp.degInSign)} ${p.kp.signName}`, p.kp.signLord, p.kp.starLord, p.kp.subLord].join('\t'))).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('fcopy').textContent = 'Copied'; } catch (er) { $('fcopy').textContent = 'Copy blocked'; }
+  setTimeout(() => $('fcopy').textContent = 'Copy table', 1600);
+});
+pick(today0());
+$('place').addEventListener('change', e => {
+  const p = PLACES.find(x => x[0] === e.target.value); state.place = e.target.value;
+  if (p) { state.lat = p[1]; state.lon = p[2]; }
+  syncPlace(); save(); render();
+});
+for (const id of ['lat', 'lon']) $(id).addEventListener('change', e => {
+  const v = parseFloat(e.target.value), lim = id === 'lat' ? 66 : 180;
+  if (!isFinite(v) || Math.abs(v) > lim) { syncPlace(); return; }
+  state[id] = v; state.place = 'Custom'; syncPlace(); save(); render();
+});
+
+render();
+setInterval(() => { if (!state.live) return; render(); }, 1000);
+}
+</script>
+</body>
+</html>
