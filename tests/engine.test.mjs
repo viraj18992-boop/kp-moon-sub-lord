@@ -1,4 +1,4 @@
-// Checks the KP engine embedded in index.html. Run: node --test tests/
+// Checks the KP engine embedded in index.html. Run: node --test tests/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
